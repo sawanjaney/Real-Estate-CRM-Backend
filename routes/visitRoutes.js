@@ -6,16 +6,13 @@ const router = express.Router();
 const Visit = require("../models/Visit");
 const VisitEvidence = require("../models/VisitEvidence");
 
-// Create Visit
-router.post("/", async (req, res) => {
+const protect = require("../middleware/authMiddleware");
+const authorizeRoles = require("../middleware/roleMiddleware");
+
+// Create Visit - Admin only
+router.post("/", protect, authorizeRoles("Admin"), async (req, res) => {
   try {
-    const {
-      employee,
-      customer,
-      scheduledDate,
-      notes,
-      location,
-    } = req.body;
+    const { employee, customer, scheduledDate, notes, location } = req.body;
 
     if (!employee || !customer || !scheduledDate) {
       return res.status(400).json({
@@ -45,14 +42,12 @@ router.post("/", async (req, res) => {
       visit,
     });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    res.status(500).json({ message: error.message });
   }
 });
 
-// Get All Visits
-router.get("/", async (req, res) => {
+// Get All Visits - Admin only
+router.get("/", protect, authorizeRoles("Admin"), async (req, res) => {
   try {
     const visits = await Visit.find().sort({ createdAt: -1 });
 
@@ -61,20 +56,27 @@ router.get("/", async (req, res) => {
       visits,
     });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    res.status(500).json({ message: error.message });
   }
 });
 
-// Get Visits By Employee
-router.get("/employee/:employeeId", async (req, res) => {
+// Get Visits By Employee - Own visits or Admin
+router.get("/employee/:employeeId", protect, async (req, res) => {
   try {
     const { employeeId } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(employeeId)) {
       return res.status(400).json({
         message: "Invalid Employee ID",
+      });
+    }
+
+    if (
+      req.user.role !== "Admin" &&
+      req.user.id !== employeeId
+    ) {
+      return res.status(403).json({
+        message: "You are not authorized to view these visits",
       });
     }
 
@@ -87,14 +89,12 @@ router.get("/employee/:employeeId", async (req, res) => {
       visits,
     });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    res.status(500).json({ message: error.message });
   }
 });
 
-// Update Visit Status
-router.put("/:visitId/status", async (req, res) => {
+// Update Visit Status - Assigned employee or Admin
+router.put("/:visitId/status", protect, async (req, res) => {
   try {
     const { visitId } = req.params;
     const { visitStatus } = req.body;
@@ -118,11 +118,7 @@ router.put("/:visitId/status", async (req, res) => {
       });
     }
 
-    const visit = await Visit.findByIdAndUpdate(
-      visitId,
-      { visitStatus },
-      { new: true, runValidators: true }
-    );
+    const visit = await Visit.findById(visitId);
 
     if (!visit) {
       return res.status(404).json({
@@ -130,20 +126,29 @@ router.put("/:visitId/status", async (req, res) => {
       });
     }
 
+    if (
+      req.user.role !== "Admin" &&
+      visit.employee.toString() !== req.user.id
+    ) {
+      return res.status(403).json({
+        message: "You are not authorized to update this visit",
+      });
+    }
+
+    visit.visitStatus = visitStatus;
+    await visit.save();
+
     res.status(200).json({
       message: "Visit status updated successfully",
       visit,
     });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    res.status(500).json({ message: error.message });
   }
 });
 
-
-// Get Visit By ID
-router.get("/:visitId", async (req, res) => {
+// Get Visit By ID - Assigned employee or Admin
+router.get("/:visitId", protect, async (req, res) => {
   try {
     const { visitId } = req.params;
 
@@ -161,19 +166,23 @@ router.get("/:visitId", async (req, res) => {
       });
     }
 
-    res.status(200).json({
-      visit,
-    });
+    if (
+      req.user.role !== "Admin" &&
+      visit.employee.toString() !== req.user.id
+    ) {
+      return res.status(403).json({
+        message: "You are not authorized to view this visit",
+      });
+    }
+
+    res.status(200).json({ visit });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    res.status(500).json({ message: error.message });
   }
 });
 
-
-// Update Visit Details
-router.put("/:visitId", async (req, res) => {
+// Update Visit Details - Admin only
+router.put("/:visitId", protect, authorizeRoles("Admin"), async (req, res) => {
   try {
     const { visitId } = req.params;
 
@@ -199,6 +208,24 @@ router.put("/:visitId", async (req, res) => {
       }
     });
 
+    if (
+      updates.employee &&
+      !mongoose.Types.ObjectId.isValid(updates.employee)
+    ) {
+      return res.status(400).json({
+        message: "Invalid Employee ID",
+      });
+    }
+
+    if (
+      updates.customer &&
+      !mongoose.Types.ObjectId.isValid(updates.customer)
+    ) {
+      return res.status(400).json({
+        message: "Invalid Customer ID",
+      });
+    }
+
     const visit = await Visit.findByIdAndUpdate(
       visitId,
       updates,
@@ -216,16 +243,12 @@ router.put("/:visitId", async (req, res) => {
       visit,
     });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    res.status(500).json({ message: error.message });
   }
 });
 
-
-
-// Delete Visit
-router.delete("/:visitId", async (req, res) => {
+// Delete Visit - Admin only
+router.delete("/:visitId", protect, authorizeRoles("Admin"), async (req, res) => {
   try {
     const { visitId } = req.params;
 
@@ -249,11 +272,8 @@ router.delete("/:visitId", async (req, res) => {
       message: "Visit and its evidence deleted successfully",
     });
   } catch (error) {
-    res.status(500).json({
-      message: error.message,
-    });
+    res.status(500).json({ message: error.message });
   }
 });
-
 
 module.exports = router;

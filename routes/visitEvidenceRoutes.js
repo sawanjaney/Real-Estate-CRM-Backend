@@ -6,29 +6,24 @@ const router = express.Router();
 const VisitEvidence = require("../models/VisitEvidence");
 const Visit = require("../models/Visit");
 
-// Add Visit Evidence
-router.post("/", async (req, res) => {
-  try {
-    const {
-      visit,
-      employee,
-      evidenceType,
-      fileUrl,
-      description,
-    } = req.body;
+const protect = require("../middleware/authMiddleware");
 
-    if (!visit || !employee || !evidenceType || !fileUrl) {
+// Add Visit Evidence
+router.post("/", protect, async (req, res) => {
+  try {
+    const { visit, evidenceType, fileUrl, description } = req.body;
+
+    const employee = req.user.id;
+
+    if (!visit || !evidenceType || !fileUrl) {
       return res.status(400).json({
-        message: "Visit, Employee, Evidence Type and File URL are required",
+        message: "Visit, Evidence Type and File URL are required",
       });
     }
 
-    if (
-      !mongoose.Types.ObjectId.isValid(visit) ||
-      !mongoose.Types.ObjectId.isValid(employee)
-    ) {
+    if (!mongoose.Types.ObjectId.isValid(visit)) {
       return res.status(400).json({
-        message: "Invalid Visit or Employee ID",
+        message: "Invalid Visit ID",
       });
     }
 
@@ -48,9 +43,19 @@ router.post("/", async (req, res) => {
       });
     }
 
+    // Only assigned employee or Admin can add evidence
+    if (
+      req.user.role !== "Admin" &&
+      existingVisit.employee.toString() !== employee
+    ) {
+      return res.status(403).json({
+        message: "You are not authorized to add evidence to this visit",
+      });
+    }
+
     const evidence = await VisitEvidence.create({
       visit,
-      employee,
+      employee: existingVisit.employee,
       evidenceType,
       fileUrl,
       description,
@@ -68,13 +73,30 @@ router.post("/", async (req, res) => {
 });
 
 // Get Evidence By Visit
-router.get("/visit/:visitId", async (req, res) => {
+router.get("/visit/:visitId", protect, async (req, res) => {
   try {
     const { visitId } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(visitId)) {
       return res.status(400).json({
         message: "Invalid Visit ID",
+      });
+    }
+
+    const existingVisit = await Visit.findById(visitId);
+
+    if (!existingVisit) {
+      return res.status(404).json({
+        message: "Visit not found",
+      });
+    }
+
+    if (
+      req.user.role !== "Admin" &&
+      existingVisit.employee.toString() !== req.user.id
+    ) {
+      return res.status(403).json({
+        message: "You are not authorized to view this evidence",
       });
     }
 
@@ -94,13 +116,22 @@ router.get("/visit/:visitId", async (req, res) => {
 });
 
 // Get Evidence By Employee
-router.get("/employee/:employeeId", async (req, res) => {
+router.get("/employee/:employeeId", protect, async (req, res) => {
   try {
     const { employeeId } = req.params;
 
     if (!mongoose.Types.ObjectId.isValid(employeeId)) {
       return res.status(400).json({
         message: "Invalid Employee ID",
+      });
+    }
+
+    if (
+      req.user.role !== "Admin" &&
+      req.user.id !== employeeId
+    ) {
+      return res.status(403).json({
+        message: "You are not authorized to view this employee's evidence",
       });
     }
 

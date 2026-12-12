@@ -6,31 +6,31 @@ const router = express.Router();
 const Recording = require("../models/Recording");
 const Visit = require("../models/Visit");
 
+const protect = require("../middleware/authMiddleware");
+
 // Add Recording
-router.post("/", async (req, res) => {
+router.post("/", protect, async (req, res) => {
   try {
     const {
       visit,
-      employee,
       mediaType,
       fileUrl,
       consentGiven,
     } = req.body;
 
-    if (!visit || !employee || !mediaType || !fileUrl) {
+    const employee = req.user.id;
+
+    if (!visit || !mediaType || !fileUrl) {
       return res.status(400).json({
         success: false,
-        message: "Visit, Employee, Media Type and File URL are required",
+        message: "Visit, Media Type and File URL are required",
       });
     }
 
-    if (
-      !mongoose.Types.ObjectId.isValid(visit) ||
-      !mongoose.Types.ObjectId.isValid(employee)
-    ) {
+    if (!mongoose.Types.ObjectId.isValid(visit)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid Visit or Employee ID",
+        message: "Invalid Visit ID",
       });
     }
 
@@ -57,9 +57,20 @@ router.post("/", async (req, res) => {
       });
     }
 
+    // Only assigned employee or Admin can add recording
+    if (
+      req.user.role !== "Admin" &&
+      existingVisit.employee.toString() !== employee
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not authorized to add recording to this visit",
+      });
+    }
+
     const recording = await Recording.create({
       visit,
-      employee,
+      employee: existingVisit.employee,
       mediaType,
       fileUrl,
       consentGiven: true,
@@ -80,7 +91,7 @@ router.post("/", async (req, res) => {
 });
 
 // Get Recordings By Visit
-router.get("/visit/:visitId", async (req, res) => {
+router.get("/visit/:visitId", protect, async (req, res) => {
   try {
     const { visitId } = req.params;
 
@@ -88,6 +99,25 @@ router.get("/visit/:visitId", async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Invalid Visit ID",
+      });
+    }
+
+    const existingVisit = await Visit.findById(visitId);
+
+    if (!existingVisit) {
+      return res.status(404).json({
+        success: false,
+        message: "Visit not found",
+      });
+    }
+
+    if (
+      req.user.role !== "Admin" &&
+      existingVisit.employee.toString() !== req.user.id
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not authorized to view these recordings",
       });
     }
 
@@ -109,7 +139,7 @@ router.get("/visit/:visitId", async (req, res) => {
 });
 
 // Get Recordings By Employee
-router.get("/employee/:employeeId", async (req, res) => {
+router.get("/employee/:employeeId", protect, async (req, res) => {
   try {
     const { employeeId } = req.params;
 
@@ -117,6 +147,16 @@ router.get("/employee/:employeeId", async (req, res) => {
       return res.status(400).json({
         success: false,
         message: "Invalid Employee ID",
+      });
+    }
+
+    if (
+      req.user.role !== "Admin" &&
+      req.user.id !== employeeId
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "You are not authorized to view these recordings",
       });
     }
 
