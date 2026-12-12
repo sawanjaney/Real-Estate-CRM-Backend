@@ -1,8 +1,8 @@
-
 const jwt = require("jsonwebtoken");
 
 const protect = (req, res, next) => {
     try {
+        // Get token from Authorization header
         const authHeader = req.headers.authorization;
 
         if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -11,13 +11,16 @@ const protect = (req, res, next) => {
             });
         }
 
+        // Extract JWT token
         const token = authHeader.split(" ")[1];
 
+        // Verify token
         const decoded = jwt.verify(
             token,
             process.env.JWT_SECRET
         );
 
+        // Store user information
         req.user = decoded;
 
         next();
