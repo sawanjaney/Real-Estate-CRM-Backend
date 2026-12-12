@@ -2,6 +2,7 @@ const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
 require("dotenv").config();
+const connectDB = require("./config/db");
 
 // Inside Sales routes
 const followUpRoutes = require("./routes/followUpRoutes");
@@ -23,10 +24,11 @@ app.use(cors());
 app.use(express.json());
 
 // Inside Sales API routes
+// Inside Sales API routes
 app.use("/api/followups", followUpRoutes);
 app.use("/api/inside-sales", insideSalesRoutes);
 app.use("/api/whatsapp", whatsappRoutes);
-app.use("/api/visits", visitRoutes);
+app.use("/api/inside-sales/visits", visitRoutes);
 
 // Customer Management API routes
 app.use("/api/customers", customerRoutes);
@@ -43,6 +45,8 @@ app.get("/", (req, res) => {
 // Server
 const PORT = process.env.PORT || 5000;
 
-app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
+connectDB().then(() => {
+    app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+    });
 });

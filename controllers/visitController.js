@@ -1,4 +1,6 @@
-const Visit = require("../models/Visit");
+const Visit = require("../models/InsideSalesVisit");
+const Customer = require("../models/Customer");
+const mongoose = require("mongoose");
 
 // Schedule a property visit
 const scheduleVisit = async (req, res) => {
@@ -6,14 +8,34 @@ const scheduleVisit = async (req, res) => {
         const {
             customerId,
             propertyId,
+            scheduledBy,
             visitDate,
             notes
         } = req.body;
 
-        if (!customerId || !propertyId || !visitDate) {
+        if (!customerId || !propertyId || !scheduledBy || !visitDate) {
             return res.status(400).json({
                 success: false,
-                message: "Customer, property and visit date are required"
+                message: "Customer, property, employee and visit date are required"
+            });
+        }
+
+        if (
+            !mongoose.Types.ObjectId.isValid(customerId) ||
+            !mongoose.Types.ObjectId.isValid(scheduledBy)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid customer ID or employee ID"
+            });
+        }
+
+        const customer = await Customer.findById(customerId);
+
+        if (!customer) {
+            return res.status(404).json({
+                success: false,
+                message: "Customer not found"
             });
         }
 
@@ -29,7 +51,7 @@ const scheduleVisit = async (req, res) => {
         const visit = new Visit({
             customerId,
             propertyId,
-            scheduledBy: req.user.id,
+            scheduledBy,
             visitDate: scheduledDate,
             notes,
             status: "Scheduled"
@@ -55,9 +77,17 @@ const scheduleVisit = async (req, res) => {
 // View customer visit history
 const getCustomerVisits = async (req, res) => {
     try {
-        const visits = await Visit.find({
-            customerId: req.params.customerId
-        }).sort({ visitDate: -1 });
+        const { customerId } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(customerId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid customer ID"
+            });
+        }
+
+        const visits = await Visit.find({ customerId })
+            .sort({ visitDate: -1 });
 
         res.status(200).json({
             success: true,

@@ -1,4 +1,6 @@
 const FollowUp = require("../models/FollowUp");
+const Customer = require("../models/Customer");
+const mongoose = require("mongoose");
 
 // Add a new follow-up
 const addFollowUp = async (req, res) => {
@@ -12,6 +14,32 @@ const addFollowUp = async (req, res) => {
             nextFollowUpDate,
             status
         } = req.body;
+
+        if (!customerId || !executiveId || !followUpType || !notes) {
+            return res.status(400).json({
+                success: false,
+                message: "Customer ID, executive ID, follow-up type and notes are required"
+            });
+        }
+
+        if (
+            !mongoose.Types.ObjectId.isValid(customerId) ||
+            !mongoose.Types.ObjectId.isValid(executiveId)
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid customer ID or executive ID"
+            });
+        }
+
+        const customer = await Customer.findById(customerId);
+
+        if (!customer) {
+            return res.status(404).json({
+                success: false,
+                message: "Customer not found"
+            });
+        }
 
         const followUp = new FollowUp({
             customerId,
@@ -44,6 +72,13 @@ const addFollowUp = async (req, res) => {
 const getCustomerFollowUps = async (req, res) => {
     try {
         const { customerId } = req.params;
+
+        if (!mongoose.Types.ObjectId.isValid(customerId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid customer ID"
+            });
+        }
 
         const followUps = await FollowUp.find({ customerId })
             .sort({ createdAt: -1 });
