@@ -11,7 +11,7 @@ const storage = multer.diskStorage({
     const uniqueName =
       Date.now() +
       "-" +
-      Math.round(Math.random() * 1E9) +
+      Math.round(Math.random() * 1e9) +
       path.extname(file.originalname);
 
     cb(null, uniqueName);
@@ -21,11 +21,12 @@ const storage = multer.diskStorage({
 const fileFilter = (req, file, cb) => {
   if (
     file.mimetype.startsWith("image/") ||
-    file.mimetype.startsWith("audio/")
+    file.mimetype.startsWith("audio/") ||
+    file.mimetype.startsWith("video/")
   ) {
     cb(null, true);
   } else {
-    cb(new Error("Only image and audio files are allowed!"), false);
+    cb(new Error("Only image, audio and video files are allowed!"), false);
   }
 };
 

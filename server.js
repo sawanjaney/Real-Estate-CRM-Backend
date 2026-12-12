@@ -14,6 +14,7 @@ const uploadRoutes = require("./routes/uploadRoutes");
 const attendanceRoutes = require("./routes/attendanceRoutes");
 const visitRoutes = require("./routes/visitRoutes");
 const visitEvidenceRoutes = require("./routes/visitEvidenceRoutes");
+const recordingRoutes = require("./routes/recordingRoutes");
 
 // Middleware
 app.use(cors());
@@ -26,6 +27,7 @@ app.use("/api/uploads", uploadRoutes);
 app.use("/api/attendance", attendanceRoutes);
 app.use("/api/visits", visitRoutes);
 app.use("/api/visit-evidence", visitEvidenceRoutes);
+app.use("/api/recordings", recordingRoutes);
 
 // Static uploads folder
 const uploadsPath = path.join(__dirname, "uploads");
