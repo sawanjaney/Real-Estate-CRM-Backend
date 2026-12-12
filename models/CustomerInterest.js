@@ -25,11 +25,6 @@ const customerInterestSchema = new mongoose.Schema(
       type: String,
       trim: true
     },
-
-    updatedAt: {
-      type: Date,
-      default: Date.now
-    }
   },
   {
     timestamps: true

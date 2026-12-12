@@ -1,7 +1,8 @@
-
 const express = require("express");
 const multer = require("multer");
 const router = express.Router();
+
+const protect = require("../middleware/authMiddleware");
 
 const {
   importCustomers
@@ -31,6 +32,6 @@ const upload = multer({
 });
 
 // Excel customer import API
-router.post("/", upload.single("file"), importCustomers);
+router.post("/", protect, upload.single("file"), importCustomers);
 
 module.exports = router;

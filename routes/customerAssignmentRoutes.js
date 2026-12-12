@@ -2,6 +2,8 @@
 const express = require("express");
 const router = express.Router();
 
+const protect = require("../middleware/authMiddleware");
+
 const {
   assignCustomer,
   getAllAssignments,
@@ -9,12 +11,12 @@ const {
 } = require("../controllers/customerAssignmentController");
 
 // Assign customer
-router.post("/", assignCustomer);
+router.post("/", protect, assignCustomer);
 
 // View all assignments
-router.get("/", getAllAssignments);
+router.get("/", protect, getAllAssignments);
 
 // View assignments for an employee
-router.get("/employee/:employeeId", getEmployeeAssignments);
+router.get("/employee/:employeeId", protect, getEmployeeAssignments);
 
 module.exports = router;

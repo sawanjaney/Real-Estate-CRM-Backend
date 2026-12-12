@@ -1,6 +1,7 @@
-
 const express = require("express");
 const router = express.Router();
+
+const protect = require("../middleware/authMiddleware");
 
 const {
   updateCustomerInterest,
@@ -8,13 +9,13 @@ const {
   getInterestByCustomer
 } = require("../controllers/customerInterestController");
 
-// Add or update interest status
-router.post("/", updateCustomerInterest);
+// Add or update customer interest
+router.post("/", protect, updateCustomerInterest);
 
-// View all interest records
-router.get("/", getCustomerInterests);
+// View all customer interest records
+router.get("/", protect, getCustomerInterests);
 
-// View interest records for one customer
-router.get("/customer/:customerId", getInterestByCustomer);
+// View interest status of one customer
+router.get("/:customerId", protect, getInterestByCustomer);
 
 module.exports = router;

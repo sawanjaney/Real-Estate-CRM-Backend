@@ -1,6 +1,7 @@
-
 const express = require("express");
 const router = express.Router();
+
+const protect = require("../middleware/authMiddleware");
 
 const {
   addCallHistory,
@@ -8,13 +9,13 @@ const {
   getCustomerCallHistory
 } = require("../controllers/callHistoryController");
 
-// Add a call record
-router.post("/", addCallHistory);
+// Add call history
+router.post("/", protect, addCallHistory);
 
-// View all call records
-router.get("/", getAllCallHistory);
+// View all call history
+router.get("/", protect, getAllCallHistory);
 
-// View call records for one customer
-router.get("/customer/:customerId", getCustomerCallHistory);
+// View call history for one customer
+router.get("/customer/:customerId", protect, getCustomerCallHistory);
 
 module.exports = router;
