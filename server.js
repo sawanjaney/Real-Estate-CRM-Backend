@@ -6,37 +6,43 @@ const connectDB = require("./config/db");
 
 const app = express();
 
+// Member 1 - Authentication routes
+const authRoutes = require("./routes/authRoutes");
+const employeeRoutes = require("./routes/employeeRoutes");
+
+// Member 2 - Customer Management routes
+const customerRoutes = require("./routes/customerRoutes");
+const customerAssignmentRoutes = require("./routes/customerAssignmentRoutes");
+const customerInterestRoutes = require("./routes/customerInterestRoutes");
+const callHistoryRoutes = require("./routes/callHistoryRoutes");
+const excelImportRoutes = require("./routes/excelImportRoutes");
+
+// Member 3 - Inside Sales routes
+const followUpRoutes = require("./routes/followUpRoutes");
+const insideSalesRoutes = require("./routes/insideSalesRoutes");
+const whatsappRoutes = require("./routes/whatsappRoutes");
+const visitRoutes = require("./routes/visitRoutes");
+
 // Middleware
 app.use(cors());
 app.use(express.json());
 
-// Member 1 - Authentication routes
-const authRoutes = require("./routes/authRoutes");
+// Member 1 - Authentication API routes
 app.use("/api/auth", authRoutes);
-
-// Member 1 - Employee routes
-const employeeRoutes = require("./routes/employeeRoutes");
 app.use("/api/employees", employeeRoutes);
 
-// Member 2 - Customer routes
-const customerRoutes = require("./routes/customerRoutes");
+// Member 2 - Customer Management API routes
 app.use("/api/customers", customerRoutes);
-
-// Member 2 - Customer assignment routes
-const customerAssignmentRoutes = require("./routes/customerAssignmentRoutes");
 app.use("/api/customer-assignments", customerAssignmentRoutes);
-
-// Member 2 - Customer interest routes
-const customerInterestRoutes = require("./routes/customerInterestRoutes");
 app.use("/api/customer-interest", customerInterestRoutes);
-
-// Member 2 - Call history routes
-const callHistoryRoutes = require("./routes/callHistoryRoutes");
 app.use("/api/call-history", callHistoryRoutes);
-
-// Member 2 - Excel customer import routes
-const excelImportRoutes = require("./routes/excelImportRoutes");
 app.use("/api/customers/import-excel", excelImportRoutes);
+
+// Member 3 - Inside Sales API routes
+app.use("/api/followups", followUpRoutes);
+app.use("/api/inside-sales", insideSalesRoutes);
+app.use("/api/whatsapp", whatsappRoutes);
+app.use("/api/inside-sales/visits", visitRoutes);
 
 // Home route
 app.get("/", (req, res) => {
