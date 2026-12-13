@@ -1,4 +1,3 @@
-
 const mongoose = require("mongoose");
 
 const callHistorySchema = new mongoose.Schema(
@@ -37,9 +36,7 @@ const callHistorySchema = new mongoose.Schema(
       trim: true
     }
   },
-  {
-    timestamps: true
-  }
+  { timestamps: true }
 );
 
 module.exports = mongoose.model("CallHistory", callHistorySchema);

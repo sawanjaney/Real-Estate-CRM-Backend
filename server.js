@@ -1,41 +1,48 @@
-const express = require("express");
-const mongoose = require("mongoose");
-const cors = require("cors");
 require("dotenv").config();
+
+const express = require("express");
+const cors = require("cors");
 const connectDB = require("./config/db");
 
-// Inside Sales routes
-const followUpRoutes = require("./routes/followUpRoutes");
-const insideSalesRoutes = require("./routes/insideSalesRoutes");
-const whatsappRoutes = require("./routes/whatsappRoutes");
-const visitRoutes = require("./routes/visitRoutes");
+const app = express();
 
-// Customer Management routes
+// Member 1 - Authentication routes
+const authRoutes = require("./routes/authRoutes");
+const employeeRoutes = require("./routes/employeeRoutes");
+
+// Member 2 - Customer Management routes
 const customerRoutes = require("./routes/customerRoutes");
 const customerAssignmentRoutes = require("./routes/customerAssignmentRoutes");
 const customerInterestRoutes = require("./routes/customerInterestRoutes");
 const callHistoryRoutes = require("./routes/callHistoryRoutes");
 const excelImportRoutes = require("./routes/excelImportRoutes");
 
-const app = express();
+// Member 3 - Inside Sales routes
+const followUpRoutes = require("./routes/followUpRoutes");
+const insideSalesRoutes = require("./routes/insideSalesRoutes");
+const whatsappRoutes = require("./routes/whatsappRoutes");
+const visitRoutes = require("./routes/visitRoutes");
 
 // Middleware
 app.use(cors());
 app.use(express.json());
 
-// Inside Sales API routes
-// Inside Sales API routes
-app.use("/api/followups", followUpRoutes);
-app.use("/api/inside-sales", insideSalesRoutes);
-app.use("/api/whatsapp", whatsappRoutes);
-app.use("/api/inside-sales/visits", visitRoutes);
+// Member 1 - Authentication API routes
+app.use("/api/auth", authRoutes);
+app.use("/api/employees", employeeRoutes);
 
-// Customer Management API routes
+// Member 2 - Customer Management API routes
 app.use("/api/customers", customerRoutes);
 app.use("/api/customer-assignments", customerAssignmentRoutes);
 app.use("/api/customer-interest", customerInterestRoutes);
 app.use("/api/call-history", callHistoryRoutes);
 app.use("/api/customers/import-excel", excelImportRoutes);
+
+// Member 3 - Inside Sales API routes
+app.use("/api/followups", followUpRoutes);
+app.use("/api/inside-sales", insideSalesRoutes);
+app.use("/api/whatsapp", whatsappRoutes);
+app.use("/api/inside-sales/visits", visitRoutes);
 
 // Home route
 app.get("/", (req, res) => {
@@ -45,8 +52,13 @@ app.get("/", (req, res) => {
 // Server
 const PORT = process.env.PORT || 5000;
 
-connectDB().then(() => {
+// Connect MongoDB and start server
+const startServer = async () => {
+    await connectDB();
+
     app.listen(PORT, () => {
         console.log(`Server running on port ${PORT}`);
     });
-});
+};
+
+startServer();

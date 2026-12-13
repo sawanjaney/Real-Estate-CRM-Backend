@@ -1,27 +1,42 @@
-
 const CallHistory = require("../models/CallHistory");
 const Customer = require("../models/Customer");
+const maskPhone = require("../utils/phoneMask");
+
+// Format call history and mask customer phone numbers
+const formatCall = (call) => {
+  const data = call.toObject();
+
+  if (data.customer) {
+    data.customer.phone = maskPhone(data.customer.phone);
+
+    if (data.customer.alternatePhone) {
+      data.customer.alternatePhone =
+        maskPhone(data.customer.alternatePhone);
+    }
+  }
+
+  return data;
+};
 
 // Add call history
 const addCallHistory = async (req, res) => {
   try {
     const {
       customerId,
-      employeeId,
       callStatus,
       duration,
       remarks
     } = req.body;
 
-    // Validate required fields
-    if (!customerId || !employeeId || !callStatus) {
+    const employeeId = req.user.id;
+
+    if (!customerId || !callStatus) {
       return res.status(400).json({
         success: false,
-        message: "Customer ID, employee ID and call status are required"
+        message: "Customer ID and call status are required"
       });
     }
 
-    // Validate call status
     const validStatuses = [
       "Answered",
       "Not Answered",
@@ -36,7 +51,6 @@ const addCallHistory = async (req, res) => {
       });
     }
 
-    // Check whether customer exists
     const customer = await Customer.findById(customerId);
 
     if (!customer) {
@@ -46,8 +60,8 @@ const addCallHistory = async (req, res) => {
       });
     }
 
-    // Validate call duration
-    const callDuration = duration === undefined ? 0 : Number(duration);
+    const callDuration =
+      duration === undefined ? 0 : Number(duration);
 
     if (!Number.isFinite(callDuration) || callDuration < 0) {
       return res.status(400).json({
@@ -56,7 +70,6 @@ const addCallHistory = async (req, res) => {
       });
     }
 
-    // Save call history
     const call = await CallHistory.create({
       customer: customerId,
       employee: employeeId,
@@ -84,13 +97,13 @@ const getAllCallHistory = async (req, res) => {
   try {
     const calls = await CallHistory.find()
       .populate("customer")
-      .populate("employee")
+      .populate("employee", "-password")
       .sort({ callDate: -1 });
 
     return res.status(200).json({
       success: true,
       total: calls.length,
-      calls
+      calls: calls.map(formatCall)
     });
 
   } catch (error) {
@@ -109,13 +122,14 @@ const getCustomerCallHistory = async (req, res) => {
     const calls = await CallHistory.find({
       customer: customerId
     })
-      .populate("employee")
+      .populate("customer")
+      .populate("employee", "-password")
       .sort({ callDate: -1 });
 
     return res.status(200).json({
       success: true,
       total: calls.length,
-      calls
+      calls: calls.map(formatCall)
     });
 
   } catch (error) {

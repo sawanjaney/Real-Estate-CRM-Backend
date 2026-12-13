@@ -1,5 +1,18 @@
-
 const Customer = require("../models/Customer");
+const maskPhone = require("../utils/phoneMask");
+
+// Mask phone numbers before sending customer data
+const formatCustomer = (customer) => {
+  const data = customer.toObject();
+
+  data.phone = maskPhone(data.phone);
+
+  if (data.alternatePhone) {
+    data.alternatePhone = maskPhone(data.alternatePhone);
+  }
+
+  return data;
+};
 
 // Add a new customer
 const addCustomer = async (req, res) => {
@@ -29,14 +42,15 @@ const addCustomer = async (req, res) => {
       address,
       propertyType,
       budget,
-      createdBy: req.user?.id
+      createdBy: req.user.id
     });
 
     res.status(201).json({
       success: true,
       message: "Customer added successfully",
-      customer
+      customer: formatCustomer(customer)
     });
+
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -53,8 +67,9 @@ const getAllCustomers = async (req, res) => {
     res.status(200).json({
       success: true,
       total: customers.length,
-      customers
+      customers: customers.map(formatCustomer)
     });
+
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -77,8 +92,9 @@ const getCustomerById = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      customer
+      customer: formatCustomer(customer)
     });
+
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -109,8 +125,9 @@ const updateCustomer = async (req, res) => {
     res.status(200).json({
       success: true,
       message: "Customer updated successfully",
-      customer
+      customer: formatCustomer(customer)
     });
+
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -135,6 +152,7 @@ const deleteCustomer = async (req, res) => {
       success: true,
       message: "Customer deleted successfully"
     });
+
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -166,8 +184,9 @@ const searchCustomers = async (req, res) => {
     res.status(200).json({
       success: true,
       total: customers.length,
-      customers
+      customers: customers.map(formatCustomer)
     });
+
   } catch (error) {
     res.status(500).json({
       success: false,

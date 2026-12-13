@@ -1,6 +1,7 @@
-
 const express = require("express");
 const router = express.Router();
+
+const protect = require("../middleware/authMiddleware");
 
 const {
   addCustomer,
@@ -12,21 +13,21 @@ const {
 } = require("../controllers/customerController");
 
 // Add customer
-router.post("/", addCustomer);
+router.post("/", protect, addCustomer);
 
-// Get all customers
-router.get("/", getAllCustomers);
+// View all customers
+router.get("/", protect, getAllCustomers);
 
 // Search customers
-router.get("/search", searchCustomers);
+router.get("/search", protect, searchCustomers);
 
-// Get customer by ID
-router.get("/:id", getCustomerById);
+// View one customer
+router.get("/:id", protect, getCustomerById);
 
 // Update customer
-router.put("/:id", updateCustomer);
+router.put("/:id", protect, updateCustomer);
 
 // Delete customer
-router.delete("/:id", deleteCustomer);
+router.delete("/:id", protect, deleteCustomer);
 
 module.exports = router;
