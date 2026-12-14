@@ -1,7 +1,4 @@
-<<<<<<< HEAD
 
-=======
->>>>>>> origin/main
 const jwt = require("jsonwebtoken");
 
 const protect = (req, res, next) => {
@@ -38,8 +35,5 @@ const protect = (req, res, next) => {
     }
 };
 
-<<<<<<< HEAD
 module.exports = protect;
-=======
 module.exports = protect;
->>>>>>> origin/main
