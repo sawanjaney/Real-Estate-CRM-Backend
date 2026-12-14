@@ -22,6 +22,7 @@ const followUpRoutes = require("./routes/followUpRoutes");
 const insideSalesRoutes = require("./routes/insideSalesRoutes");
 const whatsappRoutes = require("./routes/whatsappRoutes");
 const visitRoutes = require("./routes/visitRoutes");
+const insideSalesVisitRoutes = require("./routes/insideSalesVisitRoutes");
 
 // Middleware
 app.use(cors());
@@ -42,7 +43,8 @@ app.use("/api/customers/import-excel", excelImportRoutes);
 app.use("/api/followups", followUpRoutes);
 app.use("/api/inside-sales", insideSalesRoutes);
 app.use("/api/whatsapp", whatsappRoutes);
-app.use("/api/inside-sales/visits", visitRoutes);
+app.use("/api/visits", visitRoutes);
+app.use("/api/inside-sales/visits", insideSalesVisitRoutes);
 
 // Home route
 app.get("/", (req, res) => {
