@@ -1,4 +1,4 @@
-require("dotenv").config();
+﻿require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
@@ -6,6 +6,11 @@ const connectDB = require("./config/db");
 
 const app = express();
 
+// Additional modules
+const attendanceRoutes = require("./routes/attendanceRoutes");
+const recordingRoutes = require("./routes/recordingRoutes");
+const uploadRoutes = require("./routes/uploadRoutes");
+const visitEvidenceRoutes = require("./routes/visitEvidenceRoutes");
 // Member 1 - Authentication routes
 const authRoutes = require("./routes/authRoutes");
 const employeeRoutes = require("./routes/employeeRoutes");
@@ -24,9 +29,18 @@ const whatsappRoutes = require("./routes/whatsappRoutes");
 const visitRoutes = require("./routes/visitRoutes");
 const insideSalesVisitRoutes = require("./routes/insideSalesVisitRoutes");
 
+
 // Middleware
 app.use(cors());
 app.use(express.json());
+
+app.use("/uploads", express.static("uploads"));
+
+// Additional API routes
+app.use("/api/attendance", attendanceRoutes);
+app.use("/api/recordings", recordingRoutes);
+app.use("/api/uploads", uploadRoutes);
+app.use("/api/visit-evidence", visitEvidenceRoutes);
 
 // Member 1 - Authentication API routes
 app.use("/api/auth", authRoutes);
