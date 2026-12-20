@@ -1,4 +1,3 @@
-
 const express = require("express");
 const mongoose = require("mongoose");
 const router = express.Router();
@@ -7,23 +6,18 @@ const Recording = require("../models/Recording");
 const Visit = require("../models/Visit");
 
 const protect = require("../middleware/authMiddleware");
+const upload = require("../utils/upload");
 
-// Add Recording
-router.post("/", protect, async (req, res) => {
+// Add Recording - Upload actual media file
+router.post("/", protect, upload.single("file"), async (req, res) => {
   try {
-    const {
-      visit,
-      mediaType,
-      fileUrl,
-      consentGiven,
-    } = req.body;
-
+    const { visit, mediaType, consentGiven } = req.body;
     const employee = req.user.id;
 
-    if (!visit || !mediaType || !fileUrl) {
+    if (!visit || !mediaType || !req.file) {
       return res.status(400).json({
         success: false,
-        message: "Visit, Media Type and File URL are required",
+        message: "Visit, Media Type and File are required",
       });
     }
 
@@ -41,7 +35,7 @@ router.post("/", protect, async (req, res) => {
       });
     }
 
-    if (consentGiven !== true) {
+    if (consentGiven !== "true" && consentGiven !== true) {
       return res.status(400).json({
         success: false,
         message: "Customer consent is required",
@@ -57,7 +51,6 @@ router.post("/", protect, async (req, res) => {
       });
     }
 
-    // Only assigned employee or Admin can add recording
     if (
       req.user.role !== "Admin" &&
       existingVisit.employee.toString() !== employee
@@ -67,6 +60,8 @@ router.post("/", protect, async (req, res) => {
         message: "You are not authorized to add recording to this visit",
       });
     }
+
+    const fileUrl = `http://localhost:5000/uploads/${req.file.filename}`;
 
     const recording = await Recording.create({
       visit,
@@ -79,7 +74,7 @@ router.post("/", protect, async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: "Recording saved successfully",
+      message: "Recording uploaded successfully",
       recording,
     });
   } catch (error) {
@@ -150,10 +145,7 @@ router.get("/employee/:employeeId", protect, async (req, res) => {
       });
     }
 
-    if (
-      req.user.role !== "Admin" &&
-      req.user.id !== employeeId
-    ) {
+    if (req.user.role !== "Admin" && req.user.id !== employeeId) {
       return res.status(403).json({
         success: false,
         message: "You are not authorized to view these recordings",
@@ -163,6 +155,34 @@ router.get("/employee/:employeeId", protect, async (req, res) => {
     const recordings = await Recording.find({
       employee: employeeId,
     }).sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: recordings.length,
+      recordings,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+});
+
+// Get All Recordings - Admin Only
+router.get("/all", protect, async (req, res) => {
+  try {
+    if (req.user.role !== "Admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied. Admin only.",
+      });
+    }
+
+    const recordings = await Recording.find()
+      .populate("employee", "name email")
+      .populate("visit")
+      .sort({ createdAt: -1 });
 
     res.status(200).json({
       success: true,

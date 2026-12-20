@@ -1,4 +1,3 @@
-
 const express = require("express");
 const router = express.Router();
 
@@ -7,7 +6,8 @@ const protect = require("../middleware/authMiddleware");
 const {
   assignCustomer,
   getAllAssignments,
-  getEmployeeAssignments
+  getEmployeeAssignments,
+  unassignCustomer,
 } = require("../controllers/customerAssignmentController");
 
 // Assign customer
@@ -18,5 +18,8 @@ router.get("/", protect, getAllAssignments);
 
 // View assignments for an employee
 router.get("/employee/:employeeId", protect, getEmployeeAssignments);
+
+// Unassign customer
+router.delete("/:assignmentId", protect, unassignCustomer);
 
 module.exports = router;

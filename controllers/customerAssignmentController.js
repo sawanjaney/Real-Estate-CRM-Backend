@@ -12,8 +12,7 @@ const formatAssignment = (assignment) => {
     data.customer.phone = maskPhone(data.customer.phone);
 
     if (data.customer.alternatePhone) {
-      data.customer.alternatePhone =
-        maskPhone(data.customer.alternatePhone);
+      data.customer.alternatePhone = maskPhone(data.customer.alternatePhone);
     }
   }
 
@@ -28,14 +27,14 @@ const assignCustomer = async (req, res) => {
     if (!customerId || !employeeId || !assignmentType) {
       return res.status(400).json({
         success: false,
-        message: "Customer ID, employee ID and assignment type are required"
+        message: "Customer ID, employee ID and assignment type are required",
       });
     }
 
     if (!["inside_sales", "outside_sales"].includes(assignmentType)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid assignment type"
+        message: "Invalid assignment type",
       });
     }
 
@@ -44,7 +43,7 @@ const assignCustomer = async (req, res) => {
     if (!customer) {
       return res.status(404).json({
         success: false,
-        message: "Customer not found"
+        message: "Customer not found",
       });
     }
 
@@ -53,32 +52,30 @@ const assignCustomer = async (req, res) => {
     if (!employee) {
       return res.status(404).json({
         success: false,
-        message: "Employee not found"
+        message: "Employee not found",
       });
     }
 
     const requiredRole =
-      assignmentType === "inside_sales"
-        ? "Inside Sales"
-        : "Outside Sales";
+      assignmentType === "inside_sales" ? "Inside Sales" : "Outside Sales";
 
     if (employee.role !== requiredRole) {
       return res.status(400).json({
         success: false,
-        message: `Employee must have ${requiredRole} role`
+        message: `Employee must have ${requiredRole} role`,
       });
     }
 
     if (assignmentType === "outside_sales") {
       const interest = await CustomerInterest.findOne({
         customer: customerId,
-        interestStatus: "Interested"
+        interestStatus: "Interested",
       });
 
       if (customer.status !== "Interested" && !interest) {
         return res.status(400).json({
           success: false,
-          message: "Only interested customers can be assigned to outside sales"
+          message: "Only interested customers can be assigned to outside sales",
         });
       }
     }
@@ -87,19 +84,18 @@ const assignCustomer = async (req, res) => {
       customer: customerId,
       employee: employeeId,
       assignedBy: req.user.id,
-      assignmentType
+      assignmentType,
     });
 
     res.status(201).json({
       success: true,
       message: "Customer assigned successfully",
-      assignment
+      assignment,
     });
-
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 };
@@ -116,13 +112,12 @@ const getAllAssignments = async (req, res) => {
     res.status(200).json({
       success: true,
       total: assignments.length,
-      assignments: assignments.map(formatAssignment)
+      assignments: assignments.map(formatAssignment),
     });
-
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 };
@@ -131,7 +126,7 @@ const getAllAssignments = async (req, res) => {
 const getEmployeeAssignments = async (req, res) => {
   try {
     const assignments = await CustomerAssignment.find({
-      employee: req.params.employeeId
+      employee: req.params.employeeId,
     })
       .populate("customer")
       .populate("employee", "-password")
@@ -140,13 +135,37 @@ const getEmployeeAssignments = async (req, res) => {
     res.status(200).json({
       success: true,
       total: assignments.length,
-      assignments: assignments.map(formatAssignment)
+      assignments: assignments.map(formatAssignment),
     });
-
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error.message
+      message: error.message,
+    });
+  }
+};
+
+const unassignCustomer = async (req, res) => {
+  try {
+    const { assignmentId } = req.params;
+
+    const assignment = await CustomerAssignment.findByIdAndDelete(assignmentId);
+
+    if (!assignment) {
+      return res.status(404).json({
+        success: false,
+        message: "Assignment not found",
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Customer unassigned successfully",
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
     });
   }
 };
@@ -154,5 +173,6 @@ const getEmployeeAssignments = async (req, res) => {
 module.exports = {
   assignCustomer,
   getAllAssignments,
-  getEmployeeAssignments
+  getEmployeeAssignments,
+  unassignCustomer,
 };

@@ -1,4 +1,3 @@
-
 const express = require("express");
 const mongoose = require("mongoose");
 const router = express.Router();
@@ -8,6 +7,9 @@ const VisitEvidence = require("../models/VisitEvidence");
 
 const protect = require("../middleware/authMiddleware");
 const authorizeRoles = require("../middleware/roleMiddleware");
+const fs = require("fs");
+const path = require("path");
+const uploadVisitEvidence = require("../middleware/uploadVisitEvidence");
 
 // Create Visit - Admin only
 router.post("/", protect, authorizeRoles("Admin"), async (req, res) => {
@@ -71,10 +73,7 @@ router.get("/employee/:employeeId", protect, async (req, res) => {
       });
     }
 
-    if (
-      req.user.role !== "Admin" &&
-      req.user.id !== employeeId
-    ) {
+    if (req.user.role !== "Admin" && req.user.id !== employeeId) {
       return res.status(403).json({
         message: "You are not authorized to view these visits",
       });
@@ -82,7 +81,9 @@ router.get("/employee/:employeeId", protect, async (req, res) => {
 
     const visits = await Visit.find({
       employee: employeeId,
-    }).sort({ scheduledDate: -1 });
+    })
+      .populate("customer", "name email address propertyType budget status")
+      .sort({ scheduledDate: -1 });
 
     res.status(200).json({
       count: visits.length,
@@ -90,6 +91,119 @@ router.get("/employee/:employeeId", protect, async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
+  }
+});
+
+// Upload Visit Selfie - Assigned employee only
+router.post(
+  "/:visitId/evidence",
+  protect,
+  uploadVisitEvidence.single("file"),
+  async (req, res) => {
+    try {
+      const { visitId } = req.params;
+      const { description } = req.body;
+
+      if (!mongoose.Types.ObjectId.isValid(visitId)) {
+        if (req.file) {
+          fs.unlinkSync(req.file.path);
+        }
+
+        return res.status(400).json({
+          message: "Invalid Visit ID",
+        });
+      }
+
+      if (!req.file) {
+        return res.status(400).json({
+          message: "Please upload a selfie",
+        });
+      }
+
+      const visit = await Visit.findById(visitId);
+
+      if (!visit) {
+        fs.unlinkSync(req.file.path);
+
+        return res.status(404).json({
+          message: "Visit not found",
+        });
+      }
+
+      if (visit.employee.toString() !== req.user.id) {
+        fs.unlinkSync(req.file.path);
+
+        return res.status(403).json({
+          message: "You are not authorized to upload evidence for this visit",
+        });
+      }
+
+      const fileUrl = `${req.protocol}://${req.get("host")}/uploads/${req.file.filename}`;
+
+      const evidence = await VisitEvidence.create({
+        visit: visitId,
+        employee: req.user.id,
+        evidenceType: "Selfie",
+        fileUrl,
+        description: description || "",
+      });
+
+      res.status(201).json({
+        message: "Visit selfie uploaded successfully",
+        evidence,
+      });
+    } catch (error) {
+      if (req.file && fs.existsSync(req.file.path)) {
+        fs.unlinkSync(req.file.path);
+      }
+
+      res.status(500).json({
+        message: error.message,
+      });
+    }
+  },
+);
+
+// Get Visit Evidence - Assigned employee or Admin
+router.get("/:visitId/evidence", protect, async (req, res) => {
+  try {
+    const { visitId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(visitId)) {
+      return res.status(400).json({
+        message: "Invalid Visit ID",
+      });
+    }
+
+    const visit = await Visit.findById(visitId);
+
+    if (!visit) {
+      return res.status(404).json({
+        message: "Visit not found",
+      });
+    }
+
+    if (
+      req.user.role !== "Admin" &&
+      visit.employee.toString() !== req.user.id
+    ) {
+      return res.status(403).json({
+        message: "You are not authorized to view this evidence",
+      });
+    }
+
+    const evidence = await VisitEvidence.find({
+      visit: visitId,
+    }).sort({ createdAt: -1 });
+
+    res.status(200).json({
+      count: evidence.length,
+      evidence,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
   }
 });
 
@@ -226,11 +340,10 @@ router.put("/:visitId", protect, authorizeRoles("Admin"), async (req, res) => {
       });
     }
 
-    const visit = await Visit.findByIdAndUpdate(
-      visitId,
-      updates,
-      { new: true, runValidators: true }
-    );
+    const visit = await Visit.findByIdAndUpdate(visitId, updates, {
+      new: true,
+      runValidators: true,
+    });
 
     if (!visit) {
       return res.status(404).json({
@@ -248,32 +361,37 @@ router.put("/:visitId", protect, authorizeRoles("Admin"), async (req, res) => {
 });
 
 // Delete Visit - Admin only
-router.delete("/:visitId", protect, authorizeRoles("Admin"), async (req, res) => {
-  try {
-    const { visitId } = req.params;
+router.delete(
+  "/:visitId",
+  protect,
+  authorizeRoles("Admin"),
+  async (req, res) => {
+    try {
+      const { visitId } = req.params;
 
-    if (!mongoose.Types.ObjectId.isValid(visitId)) {
-      return res.status(400).json({
-        message: "Invalid Visit ID",
+      if (!mongoose.Types.ObjectId.isValid(visitId)) {
+        return res.status(400).json({
+          message: "Invalid Visit ID",
+        });
+      }
+
+      const visit = await Visit.findByIdAndDelete(visitId);
+
+      if (!visit) {
+        return res.status(404).json({
+          message: "Visit not found",
+        });
+      }
+
+      await VisitEvidence.deleteMany({ visit: visitId });
+
+      res.status(200).json({
+        message: "Visit and its evidence deleted successfully",
       });
+    } catch (error) {
+      res.status(500).json({ message: error.message });
     }
-
-    const visit = await Visit.findByIdAndDelete(visitId);
-
-    if (!visit) {
-      return res.status(404).json({
-        message: "Visit not found",
-      });
-    }
-
-    await VisitEvidence.deleteMany({ visit: visitId });
-
-    res.status(200).json({
-      message: "Visit and its evidence deleted successfully",
-    });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-});
+  },
+);
 
 module.exports = router;

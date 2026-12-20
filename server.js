@@ -3,6 +3,8 @@ require("dotenv").config();
 const express = require("express");
 const cors = require("cors");
 const connectDB = require("./config/db");
+const attendanceRoutes = require("./routes/attendanceRoutes");
+const recordingRoutes = require("./routes/recordingRoutes");
 
 const app = express();
 
@@ -28,6 +30,9 @@ const insideSalesVisitRoutes = require("./routes/insideSalesVisitRoutes");
 app.use(cors());
 app.use(express.json());
 
+// Serve uploaded visit evidence
+app.use("/uploads", express.static("uploads"));
+
 // Member 1 - Authentication API routes
 app.use("/api/auth", authRoutes);
 app.use("/api/employees", employeeRoutes);
@@ -44,11 +49,13 @@ app.use("/api/followups", followUpRoutes);
 app.use("/api/inside-sales", insideSalesRoutes);
 app.use("/api/whatsapp", whatsappRoutes);
 app.use("/api/visits", visitRoutes);
+app.use("/api/attendance", attendanceRoutes);
 app.use("/api/inside-sales/visits", insideSalesVisitRoutes);
+app.use("/api/recordings", recordingRoutes);
 
 // Home route
 app.get("/", (req, res) => {
-    res.send("Real Estate CRM Backend is running!");
+  res.send("Real Estate CRM Backend is running!");
 });
 
 // Server
@@ -56,11 +63,11 @@ const PORT = process.env.PORT || 5000;
 
 // Connect MongoDB and start server
 const startServer = async () => {
-    await connectDB();
+  await connectDB();
 
-    app.listen(PORT, () => {
-        console.log(`Server running on port ${PORT}`);
-    });
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
 };
 
 startServer();
