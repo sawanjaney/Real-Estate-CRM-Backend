@@ -34,7 +34,7 @@ const insideSalesVisitRoutes = require("./routes/insideSalesVisitRoutes");
 // Middleware
 app.use(cors({
     origin: [
-        "https://real-estate-management-system-rose-beta.vercel.app",
+        "https://real-estate-management-system-2wqc9l3yl-nishchitha1.vercel.app",
         "https://real-estate-management-system.vercel.app"
     ],
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
