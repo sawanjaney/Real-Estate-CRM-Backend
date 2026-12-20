@@ -14,6 +14,14 @@ const {
 // Admin Only - Get All Employees
 router.get("/", protect, authorizeRoles("Admin"), getAllEmployees);
 
+// Admin and Executive - Get All Employees
+router.get(
+    "/executive",
+    protect,
+    authorizeRoles("Admin", "Executive"),
+    getAllEmployees
+);
+
 // Admin Only - Get Single Employee
 router.get("/:id", protect, authorizeRoles("Admin"), getEmployeeById);
 
